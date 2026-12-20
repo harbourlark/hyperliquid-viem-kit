@@ -37,6 +37,18 @@ export interface GuardedLimitOrderResult {
   response?: ExchangeResponse<OrderResponseData>;
 }
 
+function parseStrictPositiveNumber(raw: string, label: string): number {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    throw new Error(`Invalid ${label}: value must not be empty`);
+  }
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num <= 0) {
+    throw new Error(`Invalid ${label}: ${raw}`);
+  }
+  return num;
+}
+
 /**
  * Validates a Hyperliquid limit order against live order book mid price,
  * notional cap, and price-deviation bounds. Defaults to dryRun: true so callers
@@ -50,14 +62,18 @@ export async function prepareOrSubmitLimitOrder(
   const maxPriceDeviationBps = options.maxPriceDeviationBps ?? 1_000;
   const coin = options.coin.trim().toUpperCase();
 
-  const priceNum = Number.parseFloat(options.price);
-  const sizeNum = Number.parseFloat(options.size);
-  if (!Number.isFinite(priceNum) || priceNum <= 0) {
-    throw new Error(`Invalid limit price: ${options.price}`);
+  if (!coin) {
+    throw new Error('Order coin symbol must not be empty');
   }
-  if (!Number.isFinite(sizeNum) || sizeNum <= 0) {
-    throw new Error(`Invalid order size: ${options.size}`);
+  if (!Number.isFinite(maxNotionalUsd) || maxNotionalUsd <= 0) {
+    throw new Error(`Invalid maxNotionalUsd guard: ${maxNotionalUsd}`);
   }
+  if (!Number.isFinite(maxPriceDeviationBps) || maxPriceDeviationBps < 0) {
+    throw new Error(`Invalid maxPriceDeviationBps guard: ${maxPriceDeviationBps}`);
+  }
+
+  const priceNum = parseStrictPositiveNumber(options.price, 'limit price');
+  const sizeNum = parseStrictPositiveNumber(options.size, 'order size');
 
   const client =
     options.clientOrSigner instanceof RestClient
@@ -97,8 +113,8 @@ export async function prepareOrSubmitLimitOrder(
   const request: SubmitLimitOrderRequest = {
     symbol: coin,
     side: options.side,
-    price: options.price,
-    size: options.size,
+    price: options.price.trim(),
+    size: options.size.trim(),
     ...(options.timeInForce ? { timeInForce: options.timeInForce } : {}),
     ...(options.postOnly !== undefined ? { postOnly: options.postOnly } : {}),
     ...(options.reduceOnly !== undefined ? { reduceOnly: options.reduceOnly } : {}),

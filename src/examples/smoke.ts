@@ -144,6 +144,54 @@ async function main(): Promise<void> {
       });
   });
 
+  
+  console.log('7. Verifying input validation and order guardrail rejections...');
+  const expectReject = async (label: string, fn: () => Promise<unknown>): Promise<void> => {
+    try {
+      await fn();
+      throw new Error(`Expected ${label} to reject`);
+    } catch (err) {
+      if (err instanceof Error && err.message.startsWith('Expected ')) {
+        throw err;
+      }
+    }
+  };
+
+  await expectReject('blank market coin', () =>
+    getHyperliquidMarketSnapshot({ coin: '   ', client: hlClient }),
+  );
+  await expectReject('invalid EVM address', () =>
+    getCrossLayerAccountOverview({
+      address: '0xnot-an-address' as Address,
+      hyperliquidClient: hlClient,
+    }),
+  );
+  await expectReject('notional guard breach', () =>
+    prepareOrSubmitLimitOrder({
+      clientOrSigner: hlClient,
+      coin: 'BTC',
+      side: 'buy',
+      price: safeBidPrice,
+      size: '1',
+      dryRun: true,
+      maxNotionalUsd: 50,
+    }),
+  );
+  const farBelowMidPrice = Math.round(btcSnap.midPrice * 0.5).toString();
+  await expectReject('price deviation guard breach', () =>
+    prepareOrSubmitLimitOrder({
+      clientOrSigner: hlClient,
+      coin: 'BTC',
+      side: 'buy',
+      price: farBelowMidPrice,
+      size: '0.001',
+      dryRun: true,
+      maxNotionalUsd: 500,
+      maxPriceDeviationBps: 200,
+    }),
+  );
+  console.log('   PASS: Validation and guardrail rejections verified (4/4)');
+
   console.log('ALL SMOKE CHECKS PASSED');
 }
 

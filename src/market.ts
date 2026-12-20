@@ -36,8 +36,16 @@ export async function getHyperliquidMarketSnapshot(
   options: MarketSnapshotOptions,
 ): Promise<HyperliquidMarketSnapshot> {
   const coin = options.coin.trim().toUpperCase();
+  if (!coin) {
+    throw new Error('Market coin symbol must not be empty');
+  }
+
   const interval: CandleInterval = options.candleInterval ?? '1h';
   const lookbackMs = options.candleLookbackMs ?? 24 * 60 * 60 * 1000;
+  if (!Number.isFinite(lookbackMs) || lookbackMs <= 0) {
+    throw new Error(`Invalid candleLookbackMs: ${options.candleLookbackMs}`);
+  }
+
   const now = Date.now();
   const client = options.client ?? new RestClient({ testnet: options.testnet ?? false });
 

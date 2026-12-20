@@ -4,7 +4,7 @@ import {
   type WebsocketMessageEvent,
   type WebsocketSubscription,
 } from '@siebly/hyperliquid-api';
-import type { Address } from 'viem';
+import { isAddress, type Address } from 'viem';
 
 export interface HyperliquidStreamOptions {
   coin: string;
@@ -29,6 +29,13 @@ export async function streamHyperliquidMarket(
   options: HyperliquidStreamOptions,
 ): Promise<HyperliquidStreamHandle> {
   const coin = options.coin.trim().toUpperCase();
+  if (!coin) {
+    throw new Error('Stream coin symbol must not be empty');
+  }
+  if (options.userAddress !== undefined && !isAddress(options.userAddress)) {
+    throw new Error(`Invalid EVM userAddress: ${options.userAddress}`);
+  }
+
   const client = new WebsocketClient({
     testnet: options.testnet ?? false,
   });

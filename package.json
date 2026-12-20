@@ -1,18 +1,32 @@
 {
   "name": "hyperliquid-viem-kit",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "TypeScript toolkit bridging viem wallets and Arbitrum RPC with @siebly/hyperliquid-api for live Hyperliquid perpetuals, L2 order books, WebSockets, and guarded orders",
+  "author": "harbourlark",
   "type": "module",
   "license": "MIT",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "smoke": "tsc && node dist/examples/smoke.js"
+    "smoke": "tsc && node dist/examples/smoke.js",
+    "prepublishOnly": "npm run typecheck && npm run build"
   },
   "engines": {
     "node": ">=20.0.0"
@@ -27,15 +41,30 @@
   },
   "keywords": [
     "hyperliquid",
+    "hyperliquid-api",
+    "hyperliquid-sdk",
+    "hyperliquid-typescript-sdk",
+    "hyperliquid-javascript-sdk",
     "viem",
+    "viem-signer",
+    "eip-712",
     "typescript",
     "ethereum",
     "arbitrum",
     "perpetuals",
-    "crypto",
+    "crypto-exchange-api",
     "orderbook",
     "websocket",
     "trading",
+    "binance-api",
+    "bybit-api",
+    "okx-api",
+    "bitget-api",
+    "kucoin-api",
+    "gateio-api",
+    "coinbase-api",
+    "kraken-api",
+    "htx-api",
     "siebly"
   ],
   "dependencies": {

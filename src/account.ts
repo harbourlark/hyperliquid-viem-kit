@@ -6,6 +6,7 @@ import {
 } from '@siebly/hyperliquid-api';
 import {
   createPublicClient,
+  isAddress,
   erc20Abi,
   formatEther,
   formatUnits,
@@ -68,6 +69,12 @@ export interface CrossLayerAccountOverview {
 export async function getCrossLayerAccountOverview(
   options: CrossLayerAccountOptions,
 ): Promise<CrossLayerAccountOverview> {
+  if (!isAddress(options.address)) {
+    throw new Error(`Invalid EVM address: ${options.address}`);
+  }
+  if (options.usdcAddress !== undefined && !isAddress(options.usdcAddress)) {
+    throw new Error(`Invalid USDC contract address: ${options.usdcAddress}`);
+  }
   const testnet = options.testnet ?? false;
   const chain = testnet ? arbitrumSepolia : arbitrum;
   const usdcAddress =
