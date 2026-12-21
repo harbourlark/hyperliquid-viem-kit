@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 (2026-12-21)
+
+- Added `verifyViemEip712Signer` to verify any `viem` `LocalAccount` or `WalletClient` locally against Hyperliquid's EIP-712 `Exchange`/`Agent` signing domain before sending live requests.
+- Added `getHyperliquidMarketSnapshots` for parallel multi-coin L2 order books, OHLCV candles, and predicted funding rates with a single shared `getPredictedFundingRates()` call and coin deduplication.
+- Added pure `evaluateOrderGuards` helper and dry-run-first `prepareOrSubmitMarketOrder` with live mid-price notional cap and slippage bounds (`maxSlippage`).
+- Added a 10-test `node:test` unit suite (`test/kit.test.mjs`) wired into `npm test`, `prepublishOnly`, and GitHub Actions CI.
+- Updated live mainnet smoke checks (`npm run smoke`) to cover `verifyViemEip712Signer`, `getHyperliquidMarketSnapshots`, and `prepareOrSubmitMarketOrder`.
+
 ## 0.1.1 (2026-12-20)
 
 - Added strict EVM address validation (`isAddress`) in `getCrossLayerAccountOverview` and `streamHyperliquidMarket`.

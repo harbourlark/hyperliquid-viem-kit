@@ -1,52 +1,29 @@
-import { isAddressEqual, recoverTypedDataAddress, type Address, type Hex } from 'viem';
+import { isAddressEqual, type Address } from 'viem';
 import {
   createEphemeralAgentAccount,
   createHyperliquidClientFromViem,
-  createViemSigner,
   getCrossLayerAccountOverview,
   getHyperliquidMarketSnapshot,
+  getHyperliquidMarketSnapshots,
   prepareOrSubmitLimitOrder,
+  prepareOrSubmitMarketOrder,
   streamHyperliquidMarket,
+  verifyViemEip712Signer,
 } from '../index.js';
 
 // Public Hyperliquid HLP vault address for read-only cross-layer inspection.
 const HLP_VAULT_ADDRESS: Address = '0xdfc24b077bc1425ad1dea75bcb6f8158e10df303';
 
 async function main(): Promise<void> {
-  console.log('1. Verifying viem -> HyperliquidSigner EIP-712 round-trip...');
+  console.log('1. Verifying viem -> HyperliquidSigner EIP-712 round-trip via verifyViemEip712Signer...');
   const { account } = createEphemeralAgentAccount();
-  const signer = createViemSigner(account);
-
-  const domain = {
-    name: 'Exchange',
-    version: '1',
-    chainId: 1337,
-    verifyingContract: '0x0000000000000000000000000000000000000000' as Address,
-  };
-  const types = {
-    Agent: [
-      { name: 'source', type: 'string' },
-      { name: 'connectionId', type: 'bytes32' },
-    ],
-  };
-  const message = {
-    source: 'a',
-    connectionId: ('0x' + '11'.repeat(32)) as Hex,
-  };
-
-  const signature = (await signer.signTypedData(domain, types, message)) as Hex;
-  const recovered = await recoverTypedDataAddress({
-    domain,
-    types,
-    primaryType: 'Agent',
-    message,
-    signature,
-  });
-
-  if (!isAddressEqual(recovered, account.address)) {
-    throw new Error(`Recovered address ${recovered} did not match signer ${account.address}`);
+  const verification = await verifyViemEip712Signer(account);
+  if (!verification.valid) {
+    throw new Error(
+      `Recovered address ${verification.recoveredAddress} did not match signer ${verification.expectedAddress}`,
+    );
   }
-  console.log(`   PASS: EIP-712 signature recovered ${recovered}`);
+  console.log(`   PASS: EIP-712 signature recovered ${verification.recoveredAddress} (chainId=${verification.chainId})`);
 
   console.log('2. Verifying RestClient backed by viem signer...');
   const hlClient = createHyperliquidClientFromViem(account);
@@ -65,25 +42,28 @@ async function main(): Promise<void> {
     `   PASS: ${overview.arbitrum.chainName} ETH=${overview.arbitrum.ethBalance}, USDC=${overview.arbitrum.usdcBalance} | HL perpAccountValue=$${overview.hyperliquid.perpAccountValueUsd}, openPositions=${overview.hyperliquid.openPositionCount}, openOrders=${overview.hyperliquid.openOrderCount}`,
   );
 
-  console.log('4. Fetching live Hyperliquid market snapshots (BTC, ETH, SOL)...');
-  for (const coin of ['BTC', 'ETH', 'SOL']) {
-    const snap = await getHyperliquidMarketSnapshot({ coin, client: hlClient });
+  console.log('4. Fetching live batch Hyperliquid market snapshots (BTC, ETH, SOL)...');
+  const snapshots = await getHyperliquidMarketSnapshots({
+    coins: ['BTC', 'ETH', 'SOL'],
+    client: hlClient,
+  });
+  for (const snap of snapshots) {
     if (snap.midPrice === null || snap.candles.length === 0) {
-      throw new Error(`Incomplete market snapshot for ${coin}`);
+      throw new Error(`Incomplete market snapshot for ${snap.coin}`);
     }
     const funding = snap.predictedFunding?.fundingRate ?? 'n/a';
     console.log(
-      `   PASS: ${coin} mid=$${snap.midPrice.toFixed(2)}, spread=${snap.spreadBps} bps, candles=${snap.candles.length}, predictedFunding=${funding}`,
+      `   PASS: ${snap.coin} mid=$${snap.midPrice.toFixed(2)}, spread=${snap.spreadBps} bps, candles=${snap.candles.length}, predictedFunding=${funding}`,
     );
   }
 
-  console.log('5. Verifying guarded dry-run limit order with viem-backed RestClient...');
-  const btcSnap = await getHyperliquidMarketSnapshot({ coin: 'BTC', client: hlClient });
-  if (btcSnap.midPrice === null) {
+  console.log('5. Verifying guarded dry-run limit and market orders with viem-backed RestClient...');
+  const btcSnap = snapshots.find((s) => s.coin === 'BTC');
+  if (!btcSnap || btcSnap.midPrice === null) {
     throw new Error('Missing BTC mid price');
   }
   const safeBidPrice = Math.round(btcSnap.midPrice * 0.98).toString();
-  const dryRunResult = await prepareOrSubmitLimitOrder({
+  const limitDryRun = await prepareOrSubmitLimitOrder({
     clientOrSigner: hlClient,
     coin: 'BTC',
     side: 'buy',
@@ -94,8 +74,17 @@ async function main(): Promise<void> {
     maxNotionalUsd: 500,
     maxPriceDeviationBps: 1_000,
   });
+  const marketDryRun = await prepareOrSubmitMarketOrder({
+    clientOrSigner: hlClient,
+    coin: 'ETH',
+    side: 'buy',
+    size: '0.01',
+    maxSlippage: 0.005,
+    dryRun: true,
+    maxNotionalUsd: 500,
+  });
   console.log(
-    `   PASS: dryRun=${dryRunResult.dryRun}, wallet=${dryRunResult.walletAddress}, notional=$${dryRunResult.notionalUsd}, deviation=${dryRunResult.deviationBps} bps`,
+    `   PASS: limit dryRun=${limitDryRun.dryRun} notional=$${limitDryRun.notionalUsd} dev=${limitDryRun.deviationBps}bps | market dryRun=${marketDryRun.dryRun} estNotional=$${marketDryRun.estimatedNotionalUsd}`,
   );
 
   console.log('6. Verifying live Hyperliquid WebSocket l2Book + activeAssetCtx stream...');
@@ -144,7 +133,6 @@ async function main(): Promise<void> {
       });
   });
 
-  
   console.log('7. Verifying input validation and order guardrail rejections...');
   const expectReject = async (label: string, fn: () => Promise<unknown>): Promise<void> => {
     try {
@@ -177,25 +165,21 @@ async function main(): Promise<void> {
       maxNotionalUsd: 50,
     }),
   );
-  const farBelowMidPrice = Math.round(btcSnap.midPrice * 0.5).toString();
-  await expectReject('price deviation guard breach', () =>
-    prepareOrSubmitLimitOrder({
+  await expectReject('excessive market slippage', () =>
+    prepareOrSubmitMarketOrder({
       clientOrSigner: hlClient,
       coin: 'BTC',
       side: 'buy',
-      price: farBelowMidPrice,
       size: '0.001',
+      maxSlippage: 0.5,
       dryRun: true,
-      maxNotionalUsd: 500,
-      maxPriceDeviationBps: 200,
     }),
   );
-  console.log('   PASS: Validation and guardrail rejections verified (4/4)');
-
-  console.log('ALL SMOKE CHECKS PASSED');
+  console.log('   PASS: all 4 validation and guardrail checks rejected as expected');
+  console.log('ALL LIVE SMOKE CHECKS PASSED');
 }
 
 main().catch((err) => {
-  console.error('SMOKE FAILED:', err);
+  console.error('Smoke test failed:', err);
   process.exit(1);
 });

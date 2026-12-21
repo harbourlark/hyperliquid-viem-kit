@@ -1,7 +1,7 @@
 {
   "name": "hyperliquid-viem-kit",
-  "version": "0.1.1",
-  "description": "TypeScript toolkit bridging viem wallets and Arbitrum RPC with @siebly/hyperliquid-api for live Hyperliquid perpetuals, L2 order books, WebSockets, and guarded orders",
+  "version": "0.2.0",
+  "description": "TypeScript toolkit bridging viem wallets and Arbitrum RPC with @siebly/hyperliquid-api for live Hyperliquid perpetuals, L2 order books, WebSockets, and guarded limit/market orders",
   "author": "harbourlark",
   "type": "module",
   "license": "MIT",
@@ -25,8 +25,9 @@
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
+    "test": "node --test test/*.test.mjs",
     "smoke": "tsc && node dist/examples/smoke.js",
-    "prepublishOnly": "npm run typecheck && npm run build"
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
   },
   "engines": {
     "node": ">=20.0.0"

@@ -8,6 +8,8 @@ import {
 } from '@siebly/hyperliquid-api';
 import {
   isAddress,
+  isAddressEqual,
+  recoverTypedDataAddress,
   type Account,
   type Address,
   type Chain,
@@ -27,6 +29,21 @@ export type ViemSignerInput =
       walletClient: WalletClient;
       account: Account;
     };
+
+export interface ViemSignerVerificationOptions {
+  /** EIP-712 chain ID for the Exchange probe domain (default 1337). */
+  chainId?: number;
+  /** Hyperliquid agent source tag ('a' for mainnet, 'b' for testnet; default 'a'). */
+  source?: 'a' | 'b';
+}
+
+export interface ViemSignerVerificationResult {
+  valid: boolean;
+  expectedAddress: Address;
+  recoveredAddress: Address;
+  signature: Hex;
+  chainId: number;
+}
 
 function isLocalAccount(input: ViemSignerInput): input is LocalAccount {
   return (
@@ -143,6 +160,56 @@ export function createViemSigner(input: ViemSignerInput): HyperliquidSigner & { 
         message: value,
       });
     },
+  };
+}
+
+/**
+ * Verifies a viem LocalAccount or WalletClient locally against Hyperliquid's
+ * EIP-712 Exchange/Agent typed-data format without sending any network request.
+ */
+export async function verifyViemEip712Signer(
+  input: ViemSignerInput,
+  options: ViemSignerVerificationOptions = {},
+): Promise<ViemSignerVerificationResult> {
+  const chainId = options.chainId ?? 1337;
+  if (!Number.isInteger(chainId) || chainId <= 0) {
+    throw new Error(`Invalid EIP-712 chainId: ${String(chainId)}`);
+  }
+  const source = options.source ?? 'a';
+  const signer = createViemSigner(input);
+
+  const domain = {
+    name: 'Exchange',
+    version: '1',
+    chainId,
+    verifyingContract: '0x0000000000000000000000000000000000000000' as Address,
+  };
+  const types = {
+    Agent: [
+      { name: 'source', type: 'string' },
+      { name: 'connectionId', type: 'bytes32' },
+    ],
+  };
+  const message = {
+    source,
+    connectionId: ('0x' + '11'.repeat(32)) as Hex,
+  };
+
+  const signature = (await signer.signTypedData(domain, types, message)) as Hex;
+  const recoveredAddress = await recoverTypedDataAddress({
+    domain,
+    types,
+    primaryType: 'Agent',
+    message,
+    signature,
+  });
+
+  return {
+    valid: isAddressEqual(recoveredAddress, signer.address),
+    expectedAddress: signer.address,
+    recoveredAddress,
+    signature,
+    chainId,
   };
 }
 

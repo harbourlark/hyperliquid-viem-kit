@@ -8,20 +8,31 @@ export {
 } from './account.js';
 export {
   getHyperliquidMarketSnapshot,
+  getHyperliquidMarketSnapshots,
+  type BatchMarketSnapshotOptions,
   type HyperliquidMarketSnapshot,
   type MarketSnapshotOptions,
 } from './market.js';
 export {
+  evaluateOrderGuards,
   prepareOrSubmitLimitOrder,
+  prepareOrSubmitMarketOrder,
   type GuardedLimitOrderOptions,
   type GuardedLimitOrderResult,
+  type GuardedMarketOrderOptions,
+  type GuardedMarketOrderResult,
+  type OrderGuardEvaluation,
+  type OrderGuardInput,
 } from './orders.js';
 export {
   createEphemeralAgentAccount,
   createHyperliquidClientFromViem,
   createViemSigner,
+  verifyViemEip712Signer,
   type HyperliquidViemClientOptions,
   type ViemSignerInput,
+  type ViemSignerVerificationOptions,
+  type ViemSignerVerificationResult,
   type ViemWalletClientWithAccount,
 } from './signer.js';
 export {
