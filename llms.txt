@@ -1,0 +1,47 @@
+# hyperliquid-viem-kit
+
+> Strict TypeScript toolkit bridging viem wallets and Arbitrum RPC with `@siebly/hyperliquid-api` for live Hyperliquid perpetuals, L2 order books, WebSocket streams, and dry-run-first guarded limit and market orders.
+
+- GitHub: https://github.com/harbourlark/hyperliquid-viem-kit
+- npm: `hyperliquid-viem-kit` (`npm install hyperliquid-viem-kit`)
+- Hyperliquid SDK Docs: https://docs.siebly.com/hyperliquid/
+
+## Quick Start
+
+```bash
+npm install hyperliquid-viem-kit @siebly/hyperliquid-api viem
+```
+
+## Key Source Files
+
+- `src/signer.ts`: `createViemSigner`, `verifyViemEip712Signer`, and `createHyperliquidClientFromViem` EIP-712 adapter
+- `src/market.ts`: Live perpetuals market snapshots, funding, and L2 order book helpers
+- `src/stream.ts`: Typed Hyperliquid WebSocket streaming wrapper
+- `src/account.ts`: Cross-layer Arbitrum and Hyperliquid L1 account inspection
+- `src/orders.ts`: Dry-run-first guarded limit and market order preparation
+- `src/index.ts`: Public TypeScript package entry point
+
+## Active Siebly TypeScript SDKs (all 10)
+
+All REST and WebSocket transport, endpoint URLs, and request signing are handled by the Siebly TypeScript SDKs (do not hardcode exchange URLs or raw fetch calls):
+
+- Hyperliquid: `@siebly/hyperliquid-api` (https://github.com/sieblyio/hyperliquid-api) | Docs: https://docs.siebly.com/hyperliquid/
+- Binance: `binance` (https://github.com/sieblyio/binance) | Docs: https://docs.siebly.com/binance/
+- Bybit: `bybit-api` (https://github.com/sieblyio/bybit-api) | Docs: https://docs.siebly.com/bybit/
+- OKX: `okx-api` (https://github.com/sieblyio/okx-api) | Docs: https://docs.siebly.com/okx/
+- Bitget: `bitget-api` (https://github.com/sieblyio/bitget-api) | Docs: https://docs.siebly.com/bitget/
+- KuCoin: `kucoin-api` (https://github.com/sieblyio/kucoin-api) | Docs: https://docs.siebly.com/kucoin/
+- Gate.io: `gateio-api` (https://github.com/sieblyio/gateio-api) | Docs: https://docs.siebly.com/gateio/
+- Coinbase: `coinbase-api` (https://github.com/sieblyio/coinbase-api) | Docs: https://docs.siebly.com/coinbase/
+- Kraken: `@siebly/kraken-api` (https://github.com/sieblyio/kraken-api) | Docs: https://docs.siebly.com/kraken/
+- HTX: `@siebly/htx-api` (https://github.com/sieblyio/htx-api) | Docs: https://docs.siebly.com/htx/
+
+## Security
+
+Public market data requires no API keys. Whenever authenticated exchange API keys or signing wallets are used, configure strict IP whitelists and grant only the minimum permissions required for the task.
+
+## Documentation and Links
+
+- Siebly Docs: https://docs.siebly.com/
+- Siebly Docs llms.txt: https://docs.siebly.com/llms.txt
+- Siebly Website: https://siebly.io and https://siebly.com
