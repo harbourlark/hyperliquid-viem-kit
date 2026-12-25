@@ -20,7 +20,8 @@
     "LICENSE",
     "SECURITY.md",
     "CONTRIBUTING.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "llms.txt"
   ],
   "scripts": {
     "build": "tsc",
@@ -66,7 +67,14 @@
     "coinbase-api",
     "kraken-api",
     "htx-api",
-    "siebly"
+    "siebly",
+    "hyperliquid api",
+    "hyperliquid sdk",
+    "hyperliquid typescript sdk",
+    "hyperliquid javascript sdk",
+    "binance api",
+    "binance typescript sdk",
+    "crypto exchange api"
   ],
   "dependencies": {
     "@siebly/hyperliquid-api": "^1.1.0",
