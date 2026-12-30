@@ -5,6 +5,7 @@ import {
   type RestClientOptions,
   type TypedDataDomain,
   type TypedDataTypes,
+  type UserRoleResponse,
 } from '@siebly/hyperliquid-api';
 import {
   isAddress,
@@ -215,8 +216,56 @@ export async function verifyViemEip712Signer(
 
 export type HyperliquidViemClientOptions = Omit<RestClientOptions, 'signer' | 'privateKey'>;
 
+class ViemHyperliquidRestClient extends RestClient {
+  constructor(
+    options: RestClientOptions,
+    networkOptions: RestClientNetworkOptions | undefined,
+    signerAddress: Address,
+  ) {
+    super(options, networkOptions);
+    if (options.accountAddress) return;
+
+    const resolver = this.accountResolver;
+    const resolveOriginalAddress = resolver.resolveAccountAddress.bind(resolver);
+    let rolePromise: Promise<UserRoleResponse> | undefined;
+
+    const resolveSignerAccount = async () => {
+      if (!rolePromise) {
+        rolePromise = this.getUserRole({ user: signerAddress }).catch((error: unknown) => {
+          rolePromise = undefined;
+          throw error;
+        });
+      }
+      const current = rolePromise;
+      const role = await current;
+      const signer = await resolveOriginalAddress(signerAddress);
+      if (role.role === 'missing') {
+        // Preserve previews for fresh wallets, and check again if the wallet is later approved.
+        if (rolePromise === current) rolePromise = undefined;
+        return { accountAddress: signer, signerAddress: signer };
+      }
+      const accountAddress =
+        role.role === 'agent'
+          ? await resolveOriginalAddress(role.data.user)
+          : role.role === 'subAccount'
+            ? await resolveOriginalAddress(role.data.master)
+            : signer;
+      return { accountAddress, role, signerAddress: signer };
+    };
+
+    resolver.resolveSignerAccount = resolveSignerAccount;
+    resolver.resolveAccountAddress = async (requestedUser?: string) => {
+      if (requestedUser !== undefined || options.vaultAddress) {
+        return resolveOriginalAddress(requestedUser);
+      }
+      return (await resolveSignerAccount()).accountAddress;
+    };
+  }
+}
+
 /**
  * Creates a @siebly/hyperliquid-api RestClient backed by a viem LocalAccount or WalletClient.
+ * Without accountAddress, resolves an approved API wallet to its master account.
  */
 export function createHyperliquidClientFromViem(
   input: ViemSignerInput,
@@ -224,13 +273,13 @@ export function createHyperliquidClientFromViem(
   networkOptions?: RestClientNetworkOptions,
 ): RestClient {
   const signer = createViemSigner(input);
-  return new RestClient(
+  return new ViemHyperliquidRestClient(
     {
       ...options,
       signer,
-      accountAddress: options.accountAddress ?? signer.address,
     },
     networkOptions,
+    signer.address,
   );
 }
 

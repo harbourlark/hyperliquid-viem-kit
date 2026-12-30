@@ -6,6 +6,7 @@ import {
   type SubmitLimitOrderRequest,
   type SubmitMarketOrderRequest,
 } from '@siebly/hyperliquid-api';
+import { resolveCoin } from './assets.js';
 import { createHyperliquidClientFromViem, type ViemSignerInput } from './signer.js';
 
 export interface OrderGuardInput {
@@ -148,8 +149,9 @@ function resolveClient(clientOrSigner: RestClient | ViemSignerInput, testnet: bo
 
 async function fetchWalletAndLiveMid(
   client: RestClient,
-  coin: string,
-): Promise<{ walletAddress: string; liveMidPrice: number }> {
+  coinInput: string,
+): Promise<{ walletAddress: string; liveMidPrice: number; coin: string }> {
+  const { canonicalName: coin } = await resolveCoin(client, coinInput);
   const [walletAddress, book] = await Promise.all([
     client.getAccountAddress(),
     client.getOrderBook({ coin }),
@@ -164,6 +166,7 @@ async function fetchWalletAndLiveMid(
   return {
     walletAddress,
     liveMidPrice: (bestBid + bestAsk) / 2,
+    coin,
   };
 }
 
@@ -178,7 +181,7 @@ export async function prepareOrSubmitLimitOrder(
   const dryRun = options.dryRun ?? true;
   const maxNotionalUsd = options.maxNotionalUsd ?? 1_000;
   const maxPriceDeviationBps = options.maxPriceDeviationBps ?? 1_000;
-  const coin = options.coin.trim().toUpperCase();
+  let coin = options.coin.trim();
 
   if (!coin) {
     throw new Error('Order coin symbol must not be empty');
@@ -188,7 +191,9 @@ export async function prepareOrSubmitLimitOrder(
   const sizeNum = parseStrictPositiveNumber(options.size, 'order size');
 
   const client = resolveClient(options.clientOrSigner, options.testnet ?? false);
-  const { walletAddress, liveMidPrice } = await fetchWalletAndLiveMid(client, coin);
+  const accountAndMarket = await fetchWalletAndLiveMid(client, coin);
+  const { walletAddress, liveMidPrice } = accountAndMarket;
+  coin = accountAndMarket.coin;
 
   const { notionalUsd, deviationBps } = evaluateOrderGuards({
     referencePrice: priceNum,
@@ -243,7 +248,7 @@ export async function prepareOrSubmitMarketOrder(
   const dryRun = options.dryRun ?? true;
   const maxNotionalUsd = options.maxNotionalUsd ?? 1_000;
   const maxSlippage = options.maxSlippage ?? 0.005;
-  const coin = options.coin.trim().toUpperCase();
+  let coin = options.coin.trim();
 
   if (!coin) {
     throw new Error('Order coin symbol must not be empty');
@@ -255,7 +260,9 @@ export async function prepareOrSubmitMarketOrder(
   const sizeNum = parseStrictPositiveNumber(options.size, 'order size');
 
   const client = resolveClient(options.clientOrSigner, options.testnet ?? false);
-  const { walletAddress, liveMidPrice } = await fetchWalletAndLiveMid(client, coin);
+  const accountAndMarket = await fetchWalletAndLiveMid(client, coin);
+  const { walletAddress, liveMidPrice } = accountAndMarket;
+  coin = accountAndMarket.coin;
 
   const { notionalUsd: estimatedNotionalUsd } = evaluateOrderGuards({
     referencePrice: liveMidPrice,

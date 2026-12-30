@@ -16,6 +16,7 @@ import {
 
 function createMockRestClient(overrides = {}) {
   const client = new RestClient({ testnet: true });
+  client.resolveAsset = async (name) => ({ assetId: 0, canonicalName: String(name).toUpperCase(), kind: 'perp' });
   client.getAccountAddress = async () => '0x1111111111111111111111111111111111111111';
   client.getOrderBook = async ({ coin }) => ({
     coin,
@@ -74,9 +75,9 @@ test('createViemSigner supports walletClient + account pair and normalises bigin
   assert.equal(capturedDomain.chainId, 1337);
 });
 
-test('createHyperliquidClientFromViem wires signer address onto RestClient', async () => {
+test('createHyperliquidClientFromViem falls back to the signer address for a fresh wallet', async () => {
   const { account } = createEphemeralAgentAccount();
-  const client = createHyperliquidClientFromViem(account);
+  const client = createHyperliquidClientFromViem(account, { customFetchFn: async () => new Response(JSON.stringify({ role: 'missing' })) });
   const addr = await client.getAccountAddress();
   assert.equal(addr.toLowerCase(), account.address.toLowerCase());
 });

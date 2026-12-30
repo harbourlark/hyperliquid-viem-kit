@@ -33,6 +33,8 @@ export interface CrossLayerAccountOptions {
   hyperliquidClient?: RestClient;
   /** Optional ERC-20 token address to query instead of default Arbitrum USDC. */
   usdcAddress?: Address;
+  /** HIP-3 DEX names whose positions and open orders should also be returned, e.g. ['xyz']. */
+  hip3Dexs?: readonly string[];
 }
 
 export interface ArbitrumBalanceSummary {
@@ -57,6 +59,7 @@ export interface CrossLayerAccountOverview {
     perp: PerpAccountSummaryResponse;
     spot: SpotBalancesResponse;
     openOrders: OpenOrder[];
+    hip3?: Record<string, { perp: PerpAccountSummaryResponse; openOrders: OpenOrder[] }>;
   };
   fetchedAt: string;
 }
@@ -89,7 +92,29 @@ export async function getCrossLayerAccountOverview(
 
   const hlClient = options.hyperliquidClient ?? new RestClient({ testnet });
 
-  const [ethRaw, usdcRaw, balances, openOrders] = await Promise.all([
+  const hip3Promise = (async () => {
+    if (!options.hip3Dexs?.length) return undefined;
+    const available = await hlClient.getPerpDexs();
+    const selected = new Set<string>();
+    for (const raw of options.hip3Dexs) {
+      const name = raw.trim();
+      const dex = available.find((entry) => entry && entry.name.toLowerCase() === name.toLowerCase());
+      if (!dex) throw new Error(`Unknown Hyperliquid HIP-3 DEX: ${raw}`);
+      selected.add(dex.name);
+    }
+    const entries = await Promise.all(
+      Array.from(selected, async (dex) => {
+        const [perp, orders] = await Promise.all([
+          hlClient.getPerpAccountSummary({ user: options.address, dex }),
+          hlClient.getOpenOrders({ user: options.address, dex }),
+        ]);
+        return [dex, { perp, openOrders: orders }] as const;
+      }),
+    );
+    return Object.fromEntries(entries);
+  })();
+
+  const [ethRaw, usdcRaw, balances, openOrders, hip3] = await Promise.all([
     publicClient.getBalance({ address: options.address }),
     publicClient.readContract({
       address: usdcAddress,
@@ -99,6 +124,7 @@ export async function getCrossLayerAccountOverview(
     }),
     hlClient.getBalances({ user: options.address }),
     hlClient.getOpenOrders({ user: options.address }),
+    hip3Promise,
   ]);
 
   const activePositions = balances.perp.assetPositions.filter(
@@ -128,6 +154,7 @@ export async function getCrossLayerAccountOverview(
       perp: balances.perp,
       spot: balances.spot,
       openOrders,
+      ...(hip3 ? { hip3 } : {}),
     },
     fetchedAt: new Date().toISOString(),
   };

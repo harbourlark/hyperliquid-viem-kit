@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Resolved mixed-case, HIP-3 and spot market names through @siebly/hyperliquid-api 1.2.0 across snapshots, orders and streams.
+- Resolved approved API wallets to their master accounts when no account address is configured.
+- Added optional HIP-3 account data and WebSocket callbacks for asset context, trades and user fills.
+- Added runnable market and testnet order preview examples, plus a browser wallet example.
+
 ## 0.2.0 (2026-12-21)
 
 - Added `verifyViemEip712Signer` to verify any `viem` `LocalAccount` or `WalletClient` locally against Hyperliquid's EIP-712 `Exchange`/`Agent` signing domain before sending live requests.

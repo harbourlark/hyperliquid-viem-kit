@@ -1,10 +1,11 @@
 import {
-  RestClient,
+  type RestClient,
   type Candle,
   type CandleInterval,
   type OrderBookResponse,
   type PredictedFundingQuote,
 } from '@siebly/hyperliquid-api';
+import { getPublicRestClient, resolveCoin } from './assets.js';
 
 export interface MarketSnapshotOptions {
   coin: string;
@@ -42,7 +43,7 @@ function extractPredictedFunding(
   predictedFundings: PredictedFundingRatesResult,
   coin: string,
 ): PredictedFundingQuote | null {
-  const coinEntry = predictedFundings.find(([entryCoin]) => entryCoin.toUpperCase() === coin);
+  const coinEntry = predictedFundings.find(([entryCoin]) => entryCoin === coin);
   if (!coinEntry) {
     return null;
   }
@@ -85,13 +86,13 @@ function buildSnapshot(
 
 /**
  * Fetches live L2 order book depth, recent OHLCV candles, and Hyperliquid's
- * predicted funding rate for a perpetual coin via @siebly/hyperliquid-api.
+ * predicted funding rate for a perpetual, HIP-3 or spot market via @siebly/hyperliquid-api.
  */
 export async function getHyperliquidMarketSnapshot(
   options: MarketSnapshotOptions,
 ): Promise<HyperliquidMarketSnapshot> {
-  const coin = options.coin.trim().toUpperCase();
-  if (!coin) {
+  const coinInput = options.coin.trim();
+  if (!coinInput) {
     throw new Error('Market coin symbol must not be empty');
   }
 
@@ -101,8 +102,9 @@ export async function getHyperliquidMarketSnapshot(
     throw new Error(`Invalid candleLookbackMs: ${options.candleLookbackMs}`);
   }
 
+  const client = options.client ?? getPublicRestClient(options.testnet ?? false);
+  const { canonicalName: coin } = await resolveCoin(client, coinInput);
   const now = Date.now();
-  const client = options.client ?? new RestClient({ testnet: options.testnet ?? false });
 
   const [orderBook, candles, predictedFundings] = await Promise.all([
     client.getOrderBook({ coin }),
@@ -128,7 +130,7 @@ export async function getHyperliquidMarketSnapshots(
   const uniqueCoins = Array.from(
     new Set(
       options.coins
-        .map((raw) => raw.trim().toUpperCase())
+        .map((raw) => raw.trim())
         .filter((coin) => coin.length > 0),
     ),
   );
@@ -142,13 +144,15 @@ export async function getHyperliquidMarketSnapshots(
     throw new Error(`Invalid candleLookbackMs: ${options.candleLookbackMs}`);
   }
 
+  const client = options.client ?? getPublicRestClient(options.testnet ?? false);
+  const resolved = await Promise.all(uniqueCoins.map((coin) => resolveCoin(client, coin)));
+  const coins = Array.from(new Set(resolved.map((asset) => asset.canonicalName)));
   const now = Date.now();
-  const client = options.client ?? new RestClient({ testnet: options.testnet ?? false });
 
   const [predictedFundings, perCoin] = await Promise.all([
     client.getPredictedFundingRates(),
     Promise.all(
-      uniqueCoins.map(async (coin) => {
+      coins.map(async (coin) => {
         const [orderBook, candles] = await Promise.all([
           client.getOrderBook({ coin }),
           client.getCandles({

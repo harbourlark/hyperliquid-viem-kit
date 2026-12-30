@@ -12,6 +12,13 @@
 npm install hyperliquid-viem-kit @siebly/hyperliquid-api viem
 ```
 
+Requires Node.js 20 or later and @siebly/hyperliquid-api ^1.2.0.
+
+Market symbols are resolved with the SDK's resolveAsset method: BTC, kPEPE, xyz:AAPL (HIP-3) and HYPE/USDC (spot) are supported.
+createHyperliquidClientFromViem resolves an approved API wallet to its master account unless accountAddress or vaultAddress selects an account.
+getCrossLayerAccountOverview accepts hip3Dexs, for example ['xyz'], to include HIP-3 positions and open orders.
+streamHyperliquidMarket accepts onAssetContext, onTrades and onUserFills callbacks.
+
 ## Key Source Files
 
 - `src/signer.ts`: `createViemSigner`, `verifyViemEip712Signer`, and `createHyperliquidClientFromViem` EIP-712 adapter
@@ -19,6 +26,9 @@ npm install hyperliquid-viem-kit @siebly/hyperliquid-api viem
 - `src/stream.ts`: Typed Hyperliquid WebSocket streaming wrapper
 - `src/account.ts`: Cross-layer Arbitrum and Hyperliquid L1 account inspection
 - `src/orders.ts`: Dry-run-first guarded limit and market order preparation
+- `src/examples/markets.ts`: Read-only market snapshots and WebSocket stream
+- `src/examples/order-preview.ts`: Testnet limit and market order previews
+- `src/examples/browser-wallet.ts`: Connect an EIP-1193 browser wallet
 - `src/index.ts`: Public TypeScript package entry point
 
 ## Active Siebly TypeScript SDKs (all 10)

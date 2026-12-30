@@ -1,7 +1,7 @@
 {
   "name": "hyperliquid-viem-kit",
   "version": "0.2.0",
-  "description": "TypeScript toolkit bridging viem wallets and Arbitrum RPC with @siebly/hyperliquid-api for live Hyperliquid perpetuals, L2 order books, WebSockets, and guarded limit/market orders",
+  "description": "Hyperliquid TypeScript toolkit for viem and browser wallets, with perpetual, HIP-3 and spot market data, Arbitrum balances, WebSocket trades and guarded orders via @siebly/hyperliquid-api",
   "author": "harbourlark",
   "type": "module",
   "license": "MIT",
@@ -28,6 +28,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
     "smoke": "tsc && node dist/examples/smoke.js",
+    "example:markets": "tsc && node dist/examples/markets.js",
+    "example:preview": "tsc && node dist/examples/order-preview.js",
     "prepublishOnly": "npm run typecheck && npm run build && npm test"
   },
   "engines": {
@@ -74,7 +76,12 @@
     "hyperliquid javascript sdk",
     "binance api",
     "binance typescript sdk",
-    "crypto exchange api"
+    "crypto exchange api",
+    "hyperliquid-viem",
+    "hyperliquid-hip-3",
+    "hyperliquid-spot",
+    "browser-wallet",
+    "wagmi"
   ],
   "dependencies": {
     "@siebly/hyperliquid-api": "^1.2.0",
