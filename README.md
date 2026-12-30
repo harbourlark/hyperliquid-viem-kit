@@ -83,6 +83,8 @@ For a browser wallet, [src/examples/browser-wallet.ts](./src/examples/browser-wa
 
 `verifyViemEip712Signer(account)` signs and recovers a local test message. It checks that the signature matches the wallet address; it does not check whether Hyperliquid has approved that wallet. Pass `{ source: 'b' }` as the second argument for a testnet message.
 
+For a Privy server wallet, see the standalone [Privy server wallet example](./examples/privy-server-wallet/), which has its own dependencies.
+
 ### 2. Read Arbitrum and Hyperliquid account data
 
 ```ts
