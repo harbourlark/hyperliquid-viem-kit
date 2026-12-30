@@ -187,6 +187,20 @@ stream.close();
 
 Omit `userAddress` and `onUserFills` for a public market stream. For an API wallet, set `userAddress` to the master account's address. With a HIP-3 market, order and position subscriptions use that market's DEX. `stream.coin` contains the resolved market name.
 
+### Read historical funding rates
+
+```ts
+import { getHyperliquidFundingHistory } from 'hyperliquid-viem-kit';
+
+const funding = await getHyperliquidFundingHistory({
+  coin: 'BTC',
+  startTime: Date.now() - 30 * 24 * 60 * 60 * 1000,
+});
+console.log(funding.history.length, funding.totalFundingRate, funding.averageFundingRate);
+```
+
+`getHyperliquidFundingHistory()` reads public funding data for native and HIP-3 perpetuals, such as `xyz:TSLA`, without a wallet connection. It follows pagination and returns records in chronological order. The default range is the last seven days. Set `testnet: true` or pass an existing `client` to use another network. Rates are fractions: `0.0000125` means 0.00125%. If the default limit of 100 pages is reached before the range is complete, the function throws; increase `maxPages` or shorten the range.
+
 ## API Reference
 
 | Export | Purpose |
@@ -197,6 +211,7 @@ Omit `userAddress` and `onUserFills` for a public market stream. For an API wall
 | `createEphemeralAgentAccount()` | Generates a fresh `viem` `LocalAccount` for dedicated Hyperliquid API/agent wallet setups. |
 | `getCrossLayerAccountOverview(options)` | Reads Arbitrum ETH/USDC balances via `viem` alongside Hyperliquid L1 margin, positions, orders, and spot balances. |
 | `getHyperliquidMarketSnapshot(options)` | Fetches L2 order book depth, spread in bps, OHLCV candles, and predicted funding rate for one coin. |
+| `getHyperliquidFundingHistory(options)` | Reads paginated historical funding rates for a native or HIP-3 perpetual market and summarises the returned rates. |
 | `getHyperliquidMarketSnapshots(options)` | Fetches multiple coins in parallel while calling `getPredictedFundingRates()` once. |
 | `evaluateOrderGuards(input)` | Pure guardrail validator for order USD notional and mid-price deviation in bps. |
 | `prepareOrSubmitLimitOrder(options)` | Validates price, size, notional cap, and distance from live mid price before building or submitting a limit order (defaults to `dryRun: true`). |

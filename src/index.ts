@@ -40,3 +40,8 @@ export {
   type HyperliquidStreamHandle,
   type HyperliquidStreamOptions,
 } from './stream.js';
+export {
+  getHyperliquidFundingHistory,
+  type FundingHistoryOptions,
+  type HyperliquidFundingHistory,
+} from './funding.js';

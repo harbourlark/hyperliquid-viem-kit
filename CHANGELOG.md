@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `getHyperliquidFundingHistory()` for paginated historical funding rates and summaries on native and HIP-3 perpetuals.
+
 - Resolved mixed-case, HIP-3 and spot market names through @siebly/hyperliquid-api 1.2.0 across snapshots, orders and streams.
 - Resolved approved API wallets to their master accounts when no account address is configured.
 - Added optional HIP-3 account data and WebSocket callbacks for asset context, trades and user fills.
