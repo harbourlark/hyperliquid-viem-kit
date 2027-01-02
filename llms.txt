@@ -24,6 +24,7 @@ streamHyperliquidMarket accepts onAssetContext, onTrades and onUserFills callbac
 - `src/signer.ts`: `createViemSigner`, `verifyViemEip712Signer`, and `createHyperliquidClientFromViem` EIP-712 adapter
 - `src/market.ts`: Live perpetuals market snapshots, funding, and L2 order book helpers
 - `src/stream.ts`: Typed Hyperliquid WebSocket streaming wrapper
+- `src/account-history.ts`: `getHyperliquidAccountHistory`, `exportHyperliquidAccountHistoryCsv`, and `getHyperliquidPortfolioHistory` for public account history and portfolio charts
 - `src/account.ts`: Cross-layer Arbitrum and Hyperliquid L1 account inspection
 - `src/orders.ts`: Dry-run-first guarded limit and market order preparation
 - `src/examples/markets.ts`: Read-only market snapshots and WebSocket stream

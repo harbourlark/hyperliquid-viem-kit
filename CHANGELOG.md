@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added `getHyperliquidAccountHistory()` and `exportHyperliquidAccountHistoryCsv()` for paginated fills, funding payments and ledger updates, and `getHyperliquidPortfolioHistory()` for account value and PnL samples.
+
 - Added `getHyperliquidFundingHistory()` for paginated historical funding rates and summaries on native and HIP-3 perpetuals.
 
 - Resolved mixed-case, HIP-3 and spot market names through @siebly/hyperliquid-api 1.2.0 across snapshots, orders and streams.

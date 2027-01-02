@@ -201,6 +201,47 @@ console.log(funding.history.length, funding.totalFundingRate, funding.averageFun
 
 `getHyperliquidFundingHistory()` reads public funding data for native and HIP-3 perpetuals, such as `xyz:TSLA`, without a wallet connection. It follows pagination and returns records in chronological order. The default range is the last seven days. Set `testnet: true` or pass an existing `client` to use another network. Rates are fractions: `0.0000125` means 0.00125%. If the default limit of 100 pages is reached before the range is complete, the function throws; increase `maxPages` or shorten the range.
 
+### Read and export account history
+
+```ts
+import {
+  exportHyperliquidAccountHistoryCsv,
+  getHyperliquidAccountHistory,
+  getHyperliquidPortfolioHistory,
+} from 'hyperliquid-viem-kit';
+
+const address = '0xdfc24b077bc1425ad1dea75bcb6f8158e10df303';
+const controller = new AbortController();
+
+const [history, portfolio] = await Promise.all([
+  getHyperliquidAccountHistory({
+    address,
+    startTime: Date.now() - 7 * 24 * 60 * 60 * 1000,
+    signal: controller.signal,
+  }),
+  getHyperliquidPortfolioHistory({ address, period: 'week', signal: controller.signal }),
+]);
+
+console.log(history.counts);
+console.table(history.markets);
+const csv = exportHyperliquidAccountHistoryCsv(history);
+console.log(portfolio.accountValue, portfolio.pnl);
+```
+
+These functions are available from a source build of this repository and will be included in the next npm release.
+
+`getHyperliquidAccountHistory()` reads public fills, funding payments, deposits, withdrawals and transfers through [`@siebly/hyperliquid-api`](https://siebly.com/sdk/hyperliquid/javascript/tutorial). It needs no wallet connection or signature. Each item in `events` contains the original SDK record in `data`; `kind` identifies it as `fill`, `funding` or `ledger`. Events are sorted from oldest to newest. The `markets` array contains buy and sell volume (price multiplied by size, in the market's quote currency), closed PnL and funding payments for each market. Positive funding payments were received by the account; negative payments were paid.
+
+The default time range is the last seven days. Both `startTime` and `endTime` are inclusive Unix timestamps in milliseconds. Use `include: ['fill', 'funding']` to read selected event types. To restrict fills and funding payments to particular markets, pass `coins: ['BTC', 'xyz:TSLA', 'HYPE/USDC']`; this excludes ledger updates.
+
+Approved API wallets are resolved to their master accounts, while subaccounts and vaults are read as given. Set `resolveApiWallet: false` to query the supplied address directly. As with the other helpers, `testnet: true` selects Testnet, or you can pass an existing SDK client. Aborting the optional `signal` stops further requests after the current request finishes.
+
+Pagination includes the last timestamp of the previous response so that records sharing a timestamp are retained. Hyperliquid provides only the 10,000 most recent fills for an account. If an event type reaches the default limit of 100 pages, the function throws; increase `maxPages` or shorten the range.
+
+`exportHyperliquidAccountHistoryCsv()` works in Node.js and browsers and includes the original record as JSON in the `data` column. `getHyperliquidPortfolioHistory()` returns account value and PnL samples for charts. Its `period` accepts `day`, `week`, `month`, `allTime` and the perpetual-only equivalents `perpDay`, `perpWeek`, `perpMonth` and `perpAllTime`. `maxPnlDrawdown` is the largest decrease from a previous peak in the PnL series.
+
+After cloning the repository, run `npm install`, `npm run build` and `npm run example:history -- 0xdfc24b077bc1425ad1dea75bcb6f8158e10df303` to print recent activity.
+
 ## API Reference
 
 | Export | Purpose |
@@ -212,6 +253,9 @@ console.log(funding.history.length, funding.totalFundingRate, funding.averageFun
 | `getCrossLayerAccountOverview(options)` | Reads Arbitrum ETH/USDC balances via `viem` alongside Hyperliquid L1 margin, positions, orders, and spot balances. |
 | `getHyperliquidMarketSnapshot(options)` | Fetches L2 order book depth, spread in bps, OHLCV candles, and predicted funding rate for one coin. |
 | `getHyperliquidFundingHistory(options)` | Reads paginated historical funding rates for a native or HIP-3 perpetual market and summarises the returned rates. |
+| `getHyperliquidAccountHistory(options)` | Reads and paginates a public account's fills, funding payments and ledger updates, with totals by market. |
+| `exportHyperliquidAccountHistoryCsv(history)` | Converts account history to CSV for Node.js or browser downloads. |
+| `getHyperliquidPortfolioHistory(options)` | Reads account value and PnL samples and calculates PnL change and maximum PnL drawdown. |
 | `getHyperliquidMarketSnapshots(options)` | Fetches multiple coins in parallel while calling `getPredictedFundingRates()` once. |
 | `evaluateOrderGuards(input)` | Pure guardrail validator for order USD notional and mid-price deviation in bps. |
 | `prepareOrSubmitLimitOrder(options)` | Validates price, size, notional cap, and distance from live mid price before building or submitting a limit order (defaults to `dryRun: true`). |

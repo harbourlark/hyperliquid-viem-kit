@@ -45,3 +45,15 @@ export {
   type FundingHistoryOptions,
   type HyperliquidFundingHistory,
 } from './funding.js';
+export {
+  exportHyperliquidAccountHistoryCsv,
+  getHyperliquidAccountHistory,
+  getHyperliquidPortfolioHistory,
+  type AccountHistoryKind,
+  type AccountHistoryOptions,
+  type AccountMarketHistorySummary,
+  type HyperliquidAccountEvent,
+  type HyperliquidAccountHistory,
+  type HyperliquidPortfolioHistory,
+  type PortfolioHistoryOptions,
+} from './account-history.js';

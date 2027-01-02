@@ -28,6 +28,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
     "smoke": "tsc && node dist/examples/smoke.js",
+    "example:history": "tsc && node dist/examples/account-history.js",
     "example:markets": "tsc && node dist/examples/markets.js",
     "example:preview": "tsc && node dist/examples/order-preview.js",
     "prepublishOnly": "npm run typecheck && npm run build && npm test"
